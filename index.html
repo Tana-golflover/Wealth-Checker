@@ -1,0 +1,471 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#111827" />
+  <title>体調チェッカー</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <style>
+    :root{--bg:#0b1220;--card:#0f172a;--txt:#e5e7eb;--muted:#9ca3af;--warn:#fbbf24;--danger:#fb7185;--ok:#60a5fa;}
+    body{margin:0;font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans JP",sans-serif;
+      background:radial-gradient(1200px 700px at 20% 10%,#111827,var(--bg));color:var(--txt);}
+    .wrap{max-width:1100px;margin:0 auto;padding:22px 16px 64px;}
+    .hero{background:linear-gradient(135deg,rgba(167,243,208,.18),rgba(59,130,246,.12));
+      border:1px solid rgba(255,255,255,.08);border-radius:18px;padding:18px 16px;box-shadow:0 10px 25px rgba(0,0,0,.25);}
+    h1{margin:0 0 6px;font-size:22px;}
+    .sub{margin:0;color:var(--muted);font-size:13px;line-height:1.65;}
+    .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center;}
+    .pill{display:inline-block;padding:4px 10px;border-radius:999px;font-size:12px;border:1px solid rgba(255,255,255,.10);color:var(--muted);}
+    .pill.ok{background:var(--ok);color:#111827;border-color:rgba(0,0,0,.15);}
+    .pill.warn{background:var(--warn);color:#111827;border-color:rgba(0,0,0,.15);}
+    .pill.danger{background:var(--danger);color:#111827;border-color:rgba(0,0,0,.15);}
+    .grid{display:grid;grid-template-columns:1fr;gap:12px;margin-top:12px;}
+    @media (min-width: 940px){.grid{grid-template-columns:1.05fr .95fr;}}
+    .card{background:rgba(15,23,42,.85);border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:14px;}
+    h2{margin:0 0 8px;font-size:16px;}
+    .stack{display:flex;flex-direction:column;gap:10px;}
+    label.chk{display:flex;gap:10px;align-items:flex-start;padding:10px 10px;border-radius:12px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.03);cursor:pointer;}
+    label.chk:hover{background:rgba(255,255,255,.06);}
+    input[type="checkbox"]{margin-top:2px;transform:scale(1.15);}
+    .btn{appearance:none;border:1px solid rgba(255,255,255,.10);background:rgba(255,255,255,.06);color:var(--txt);padding:10px 12px;border-radius:12px;cursor:pointer;font-weight:800;}
+    .btn:hover{background:rgba(255,255,255,.12);}
+    .btn.primary{background:rgba(96,165,250,.18);border-color:rgba(96,165,250,.35);}
+    .btn.primary:hover{background:rgba(96,165,250,.25);}
+    .btn.danger{background:rgba(251,113,133,.22);border-color:rgba(251,113,133,.45);}
+    .btn.danger:hover{background:rgba(251,113,133,.30);}
+    .out{border:1px solid rgba(255,255,255,.08);background:rgba(0,0,0,.22);border-radius:14px;padding:12px;}
+    .note{margin-top:10px;font-size:12px;color:var(--muted);line-height:1.7;}
+    .small{font-size:12px;color:var(--muted);}
+    .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono","Courier New",monospace;}
+
+    .cols{display:grid;grid-template-columns:1fr;gap:10px;margin-top:10px;}
+    @media (min-width: 940px){.cols{grid-template-columns:repeat(3,1fr);}}
+    .mini{border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.03);border-radius:14px;padding:10px;}
+    .mini h3{margin:0 0 6px;font-size:14px;}
+    .prod{padding:10px;border-radius:14px;border:1px solid rgba(255,255,255,.08);background:rgba(0,0,0,.18);margin-top:10px;}
+    .name{font-weight:900;font-size:13px;}
+    .tagrow{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;align-items:center;}
+    .tag{font-size:12px;padding:3px 8px;border:1px solid rgba(255,255,255,.10);border-radius:999px;color:var(--muted);}
+    .pop{font-size:12px;font-weight:900;padding:4px 10px;border-radius:999px;border:1px solid rgba(255,255,255,.12);color:#111827;}
+    .s5{background:#34d399;}
+    .s4{background:#60a5fa;}
+    .s3{background:#fbbf24;}
+    .s2{background:#fb7185;}
+    .s1{background:#c084fc;}
+    .linkbtn{display:inline-flex;gap:8px;align-items:center;text-decoration:none;}
+    a{color:#93c5fd;}
+    a:hover{opacity:.9;}
+    .divider{height:1px;background:rgba(255,255,255,.08);margin:10px 0;}
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <h1>体調チェッカー</h1>
+    <p class="sub">症状にチェック → 対処法（目安）/ おすすめ（コンビニ・無印良品・スタバ）/ 近くの医療機関（口コミ・専門を見ながら選ぶ）</p>
+    <div class="row">
+      <span class="pill ok">チェック式</span>
+      <span class="pill">オフラインOK</span>
+      <span class="pill warn">危険サインは受診</span>
+    </div>
+  </div>
+
+  <div class="grid">
+    <section class="card">
+      <h2>① 症状にチェック</h2>
+      <div class="stack" id="checks">
+        <label class="chk"><input type="checkbox" value="severe_pain"><div><b>我慢できない強い痛み</b><div class="small">動けない / うずくまる / どんどん悪化</div></div></label>
+        <label class="chk"><input type="checkbox" value="right_lower"><div><b>右下腹部が特に痛い</b><div class="small">押すと痛い・歩くと響く など</div></div></label>
+        <label class="chk"><input type="checkbox" value="fever"><div><b>発熱がある</b><div class="small">だるさ/寒気を伴う</div></div></label>
+        <label class="chk"><input type="checkbox" value="vomit"><div><b>嘔吐・ムカムカ</b><div class="small">水分が取れない/吐き気</div></div></label>
+        <label class="chk"><input type="checkbox" value="diarrhea"><div><b>下痢</b><div class="small">食あたり/胃腸炎っぽい</div></div></label>
+        <label class="chk"><input type="checkbox" value="blood_stool"><div><b>血便・黒い便</b><div class="small">便が赤い/黒い/タール状</div></div></label>
+        <label class="chk"><input type="checkbox" value="dehydration"><div><b>脱水っぽい</b><div class="small">尿が少ない/口が渇く/ふらつく</div></div></label>
+        <label class="chk"><input type="checkbox" value="cramp"><div><b>キリキリ/差し込む痛み</b><div class="small">ストレス/空腹で悪化</div></div></label>
+        <label class="chk"><input type="checkbox" value="gas"><div><b>ゴロゴロ/ガスが溜まる</b><div class="small">張り・げっぷ・おなら</div></div></label>
+        <label class="chk"><input type="checkbox" value="menstrual"><div><b>（生理中/生理前で）生理痛っぽい</b><div class="small">いつものパターンに近い</div></div></label>
+      </div>
+
+      <div class="row">
+        <button class="btn primary" id="runBtn">結果を出す</button>
+        <button class="btn" id="resetBtn">リセット</button>
+        <button class="btn" id="copyBtn">結果をコピー</button>
+      </div>
+
+      <p class="note">※診断ではありません。強い症状や不安があるときは受診を優先。</p>
+    </section>
+
+    <section class="card">
+      <h2>② 結果</h2>
+      <div id="result" class="out">
+        <div class="small">チェックして「結果を出す」を押すと、ここに表示されます。</div>
+      </div>
+
+      <div class="row" style="margin-top:10px;">
+        <button class="btn danger" id="mapsBtn" disabled>近くの医療機関を探す（口コミ/専門）</button>
+        <button class="btn" id="shareBtn">共有（対応端末のみ）</button>
+      </div>
+
+      <p class="note">「近くの医療機関」ボタンはGoogleマップ検索を開きます（そこで口コミ・評価・診療科を確認）。</p>
+    </section>
+  </div>
+
+  <section class="card" style="margin-top:12px;">
+    <h2>③ おすすめ（コンビニ / 無印良品 / スタバ）</h2>
+    <p class="sub">体調が悪いときは、基本は <b>温かい/消化にやさしい/水分</b> を優先。カフェインや乳脂肪は体質で合わないことがあります。</p>
+    <div class="divider"></div>
+
+    <div class="row">
+      <a class="btn linkbtn" href="https://product.starbucks.co.jp/allergy/nutrient/" target="_blank" rel="noopener">スタバ公式：栄養成分情報（全ドリンクを一覧で確認）</a>
+      <a class="btn linkbtn" href="https://www.muji.com/jp/ja/store/" target="_blank" rel="noopener">無印良品 公式ネットストア</a>
+    </div>
+    <p class="note">スタバは公式の「栄養成分情報」ページ側で、商品名の検索・絞り込み（ビバレッジ等）・ミルク種類別の情報確認ができます。無印良品は公式ページ掲載の定番アイテムを入れています（取扱いは時期/店舗で変動）。</p>
+
+    <div id="shops" class="cols"></div>
+    <p class="note small">※取扱い・在庫は店舗/地域/時期で変わります。強い症状のときは無理に飲食せず受診も検討。</p>
+  </section>
+
+  <section class="card" style="margin-top:12px;">
+    <h2>④ 迷ったら</h2>
+    <ul>
+      <li><b>強い痛み/血便/水分が取れない/右下腹部の強い痛み</b>は早めに受診の目安。</li>
+      <li>救急か迷うときは地域の医療相談窓口（例：#7119 など）を利用。</li>
+    </ul>
+    <p class="note">作成日: <span id="today"></span> / ホーム画面に追加すると“アプリっぽく”使えます。</p>
+  </section>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+
+<script>
+  const d = new Date();
+  document.getElementById("today").textContent =
+    d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
+
+  function selected(){
+    return Array.from(document.querySelectorAll('#checks input[type="checkbox"]:checked')).map(x=>x.value);
+  }
+  function uniq(arr){ return Array.from(new Set(arr)); }
+
+  function stars(score){
+    const s = Math.max(1, Math.min(5, score||3));
+    return "★".repeat(s) + "☆".repeat(5-s);
+  }
+  function popClass(score){
+    const s = Math.max(1, Math.min(5, score||3));
+    return "pop s" + s;
+  }
+  function popLabel(score){
+    const s = Math.max(1, Math.min(5, score||3));
+    if(s>=5) return "超おすすめ " + stars(s);
+    if(s==4) return "おすすめ " + stars(s);
+    if(s==3) return "体調次第 " + stars(s);
+    if(s==2) return "控えめ " + stars(s);
+    return "要注意 " + stars(s);
+  }
+  // Catalog: text-only (volume). Official links included for MUJI / Starbucks.
+  const CATALOG = {
+    konbini: { name:"コンビニ", items:[
+      { name:"白湯 / ホット緑茶（温かい飲み物）", score:5, tags:["水分","温め"], use:["base","diarrhea","vomit","cramp","gas","menstrual"] },
+      { name:"経口補水液（店頭にあれば）", score:5, tags:["脱水対策"], use:["diarrhea","vomit","dehydration"] },
+      { name:"おかゆ / 雑炊（レトルト等）", score:4, tags:["消化にやさしい"], use:["vomit","diarrhea","cramp"] },
+      { name:"あっさりスープ（塩分・水分）", score:4, tags:["水分","やさしい"], use:["vomit","diarrhea","cramp","dehydration"] },
+      { name:"ゼリー飲料（食べやすい）", score:4, tags:["エネルギー補給"], use:["vomit","diarrhea","cramp"] },
+      { name:"コーヒー/アルコール/辛い物は控えめ", score:1, tags:["刺激"], use:["cramp","diarrhea","vomit","gas","menstrual"] }
+    ]},
+    muji: { name:"無印良品", items:[
+      { name:"ポリエチレン湯たんぽ（小）", score:5, tags:["温め","繰り返し"], url:"https://www.muji.com/jp/ja/store/cmdty/detail/4550002545635", use:["cramp","menstrual","gas","base"] },
+      { name:"湯たんぽカバー（あたたかファイバー鹿の子）", score:4, tags:["低温やけど注意"], url:"https://www.muji.com/jp/ja/store/cmdty/detail/4550344886809", use:["cramp","menstrual","gas","base"] },
+      { name:"婦人 無染色はらまき", score:4, tags:["お腹を冷やさない"], url:"https://www.muji.com/jp/ja/store/cmdty/detail/4547315371488", use:["cramp","menstrual","base"] },
+      { name:"婦人 あったか綿 はらまき", score:4, tags:["吸湿発熱"], url:"https://www.muji.com/jp/ja/store/cmdty/detail/4547315453467", use:["cramp","menstrual","base"] },
+      { name:"ハーブティー（商品一覧）", score:3, tags:["リラックス"], url:"https://www.muji.com/jp/ja/store/search/cmdty/%E3%83%8F%E3%83%BC%E3%83%96%E3%83%86%E3%82%A3%E3%83%BC", use:["base","cramp","menstrual"] }
+    ]},
+    starbucks: { name:"スターバックス", items:[
+      { name:"公式：栄養成分情報（商品検索・絞り込み・ミルク別）", score:5, tags:["全ドリンク対応"], url:"https://product.starbucks.co.jp/allergy/nutrient/", use:["base","diarrhea","vomit","cramp","gas","menstrual"] },
+      { name:"カフェイン少なめ/デカフェを選ぶ（体調次第）", score:4, tags:["刺激を減らす"], use:["cramp","menstrual","base"] },
+      { name:"ミルク多め/甘い系は体調次第", score:2, tags:["乳脂肪","甘味"], use:["diarrhea","vomit","cramp","gas"] },
+      { name:"冷たい/氷多めは控えめ（冷えが苦手なら）", score:3, tags:["冷え対策"], use:["cramp","menstrual","base"] }
+    ]},
+  };
+  function buildPlan(sel){
+    // Danger triage
+    const danger = sel.includes("severe_pain") || sel.includes("blood_stool") || sel.includes("right_lower") ||
+                   (sel.includes("vomit") && sel.includes("dehydration")) ||
+                   (sel.includes("fever") && (sel.includes("severe_pain") || sel.includes("right_lower"))) ||
+                   (sel.includes("dehydration") && sel.includes("fever"));
+
+    // Helpers
+    const add = (arr, s)=>{ if(s && !arr.includes(s)) arr.push(s); };
+    const addMany = (arr, xs)=> xs.forEach(x=>add(arr,x));
+
+    // Symptom-specific plan
+    let now = [];      // 今すぐやる
+    let today = [];    // 今日の過ごし方
+    let avoid = [];    // 避けたい
+    let watch = [];    // 様子見ポイント（受診目安含む）
+    let items = [];    // あると助かる（汎用カテゴリ）
+    let specialties = [];
+
+    // Baseline (always)
+    addMany(now, [
+      "姿勢を楽にして深呼吸（お腹に力を入れない）",
+      "少量ずつ水分（白湯/常温の水）",
+      "お腹を温めて休む（熱すぎ注意）"
+    ]);
+    addMany(today, [
+      "食べられるなら『消化にやさしいもの』を少しずつ",
+      "睡眠を優先（無理な移動や運動は避ける）"
+    ]);
+    addMany(avoid, [
+      "アルコール",
+      "脂っこいもの・香辛料",
+      "冷たい飲み物の一気飲み"
+    ]);
+
+    // Branches
+    if(sel.includes("vomit")){
+      add(now, "吐き気が強いときは無理に食べない（まず水分）");
+      add(today, "落ち着いたらゼリー/おかゆなど『少量→回数多め』で再開");
+      addMany(avoid, ["コーヒー/濃いお茶（刺激になりやすい）", "乳脂肪が多いもの"]);
+      addMany(watch, ["水分が取れない/何度も吐く状態が続く", "ぐったりして意識がぼんやり"]);
+      addMany(items, ["経口補水系", "ゼリー飲料", "おかゆ/雑炊"]);
+      addMany(specialties, ["内科", "消化器内科"]);
+    }
+
+    if(sel.includes("diarrhea")){
+      add(now, "下痢のときは脱水に注意（『こまめに少量』）");
+      add(today, "食べるならおかゆ/うどん等（体質で合う範囲で）");
+      addMany(avoid, ["乳製品（合わない人は悪化しやすい）", "食物繊維の多いもの（生野菜など）", "カフェイン"]);
+      addMany(watch, ["水様便が続く/頻回", "血便や強い腹痛がある"]);
+      addMany(items, ["経口補水系", "温かい飲み物", "スープ（あっさり）"]);
+      addMany(specialties, ["内科", "消化器内科"]);
+    }
+
+    if(sel.includes("cramp")){
+      add(now, "キリキリする痛みは『温め』が合うことが多い");
+      add(today, "ストレス/空腹で悪化するなら、少量の消化にやさしい補給を試す");
+      addMany(avoid, ["コーヒー", "炭酸", "チョコ/ミントなど刺激になるもの（体質で）"]);
+      addMany(watch, ["痛みが数時間〜半日で改善しない", "夜間に痛みで目が覚める"]);
+      addMany(items, ["ホット飲料", "はらまき/カイロ", "おかゆ"]);
+      addMany(specialties, ["内科", "消化器内科"]);
+    }
+
+    if(sel.includes("gas")){
+      add(now, "ガスっぽいときは、可能ならゆっくり歩く");
+      add(today, "お腹を『時計回りに』やさしくさする");
+      addMany(avoid, ["早食い", "ガム/炭酸（張りが強い人は）"]);
+      addMany(watch, ["張りが強くなって吐けない/出せない", "便やガスが全く出ない状態が続く"]);
+      addMany(items, ["温かい飲み物", "軽い散歩"]);
+      addMany(specialties, ["内科"]);
+    }
+
+    if(sel.includes("menstrual")){
+      add(now, "生理痛っぽいとき：温めて横になる（腰回りも）");
+      add(today, "痛みが強い日は予定を減らす（無理に我慢しない）");
+      addMany(avoid, ["体を冷やす行動（薄着/冷たい飲み物）"]);
+      addMany(watch, ["『いつもと違う痛み』や量・期間の変化", "失神/強いめまい"]);
+      addMany(items, ["カイロ/はらまき", "温かいノンカフェイン系"]);
+      addMany(specialties, ["婦人科"]);
+    }
+
+    if(sel.includes("fever")){
+      add(now, "発熱があるときは、まず休養＋水分");
+      add(today, "汗をかいたら着替え・室温調整（冷えすぎ注意）");
+      addMany(avoid, ["長時間の入浴", "無理な外出"]);
+      addMany(watch, ["高熱が続く", "強い腹痛とセットで悪化"]);
+      addMany(items, ["水分", "やさしい食事"]);
+      addMany(specialties, ["内科"]);
+    }
+
+    if(sel.includes("dehydration")){
+      add(now, "脱水っぽいときは『経口補水』を優先（少量ずつ）");
+      addMany(watch, ["尿がほとんど出ない", "立つとふらつく/動悸"]);
+      addMany(items, ["経口補水系"]);
+      addMany(specialties, ["内科"]);
+    }
+
+    if(sel.includes("right_lower")){
+      addMany(now, ["右下腹部の強い痛みは自己判断しすぎず受診を検討"]);
+      addMany(avoid, ["痛み止めでごまかして様子見を長引かせる（判断が遅れることがある）"]);
+      addMany(watch, ["歩くと響く/押すと痛い/悪化する"]);
+      addMany(specialties, ["外科", "消化器外科"]);
+    }
+
+    if(sel.includes("blood_stool")){
+      addMany(now, ["血便・黒い便は早めに医療機関へ（目安）"]);
+      addMany(watch, ["めまい/動悸/冷や汗がある"]);
+      addMany(specialties, ["消化器内科"]);
+    }
+
+    if(sel.includes("severe_pain")){
+      addMany(now, ["我慢できない強い痛みは受診を優先"]);
+      addMany(watch, ["痛みが増す/冷や汗/意識が遠い"]);
+      addMany(specialties, ["救急", "救急外来"]);
+    }
+
+    // Make specialties unique / defaults
+    specialties = Array.from(new Set(specialties));
+    if(danger){
+      // ensure emergency-related terms are included
+      ["救急","救急外来","夜間休日診療"].forEach(s=>specialties.includes(s)||specialties.push(s));
+    }
+    if(specialties.length === 0) specialties = ["内科", "消化器内科"];
+
+    // Tags for recommendations (shops)
+    let useTags = ["base"];
+    ["diarrhea","vomit","dehydration","cramp","gas","menstrual"].forEach(k=>{
+      if(sel.includes(k)) useTags.push(k);
+    });
+    useTags = Array.from(new Set(useTags));
+
+    const triageTitle = danger ? "受診を優先した方がいい可能性" : "自宅で様子見（目安）";
+    const triagePill = danger ? '<span class="pill danger">受診優先</span>' : '<span class="pill ok">様子見</span>';
+
+    const warnText = danger
+      ? "強い症状の組み合わせがあるため、無理せず早めに医療機関へ。迷ったら救急相談（#7119 等）も検討。"
+      : "痛みが落ち着かない/繰り返す/数日続く、発熱や血便などが出たら受診の目安。";
+
+    const mapQuery = encodeURIComponent(specialties.join(" OR "));
+
+    return { danger, triageTitle, triagePill, now, today, avoid, watch, items, specialties, mapQuery, warnText, useTags };
+  }
+
+  function pickItems(shop, useTags){
+    // show "good" items first
+    return shop.items
+      .filter(p => p.use.some(u => useTags.includes(u)))
+      .sort((a,b)=>(b.score||0)-(a.score||0))
+      .slice(0, 6);
+  }
+
+  function renderShops(useTags){
+    const host = document.getElementById("shops");
+    const order = ["konbini","muji","starbucks"];
+    host.innerHTML = order.map(k=>{
+      const shop = CATALOG[k];
+      const items = pickItems(shop, useTags);
+      const cards = items.map(p=>`
+        <div class="prod">
+          <div class="name">${p.url ? `<a href="${p.url}" target="_blank" rel="noopener">${p.name}</a>` : p.name}</div>
+          <div class="tagrow">
+            <span class="${popClass(p.score)}">${popLabel(p.score)}</span>
+            ${(p.tags||[]).map(t=>`<span class="tag">${t}</span>`).join("")}
+          </div>
+        </div>
+      `).join("");
+      return `
+        <div class="mini">
+          <h3>${shop.name}</h3>
+          <div class="small">あなたの症状に合わせたおすすめ（リンクは公式）</div>
+          ${cards || '<div class="small" style="margin-top:8px;">（いまは表示なし）</div>'}
+        </div>
+      `;
+    }).join("");
+  }
+
+  function render(){
+    const sel = selected();
+    const res = document.getElementById("result");
+    if(sel.length === 0){
+      res.innerHTML = '<div class="small">まだチェックがありません。いまの症状に近いものを選んでね。</div>';
+      document.getElementById("mapsBtn").disabled = true;
+      document.getElementById("shops").innerHTML = "";
+      return null;
+    }
+    const plan = buildPlan(sel);
+
+    res.innerHTML = `
+      <div class="row" style="margin-top:0;">
+        ${plan.triagePill}
+        <span class="pill">${plan.triageTitle}</span>
+        <span class="pill">${plan.specialties.join(" / ")}</span>
+      </div>
+
+      <div style="margin-top:10px;">
+        <b>今すぐ（目安）</b>
+        <ul>${plan.now.map(a=>`<li>${a}</li>`).join("")}</ul>
+      </div>
+
+      <div style="margin-top:10px;">
+        <b>今日の過ごし方（目安）</b>
+        <ul>${plan.today.map(a=>`<li>${a}</li>`).join("")}</ul>
+      </div>
+
+      <div style="margin-top:10px;">
+        <b>避けたい（目安）</b>
+        <ul>${plan.avoid.map(a=>`<li>${a}</li>`).join("")}</ul>
+      </div>
+
+      <div style="margin-top:10px;">
+        <b>様子見ポイント / 受診の目安</b>
+        <ul>${(plan.watch.length?plan.watch:[plan.warnText]).map(a=>`<li>${a}</li>`).join("")}</ul>
+      </div>
+
+      <div style="margin-top:10px;">
+        <b>あると助かる（カテゴリ）</b>
+        <div class="small" style="margin-top:6px; line-height:1.7;">
+          ${plan.items.length ? plan.items.join(" / ") : "温かい飲み物 / 水分 / 消化にやさしい食べ物"}
+        </div>
+      </div>
+
+      <div style="margin-top:10px;">
+        <b>選んだ症状</b>
+        <div class="small mono" style="margin-top:6px;">${sel.join(", ")}</div>
+      </div>
+    `;
+
+    document.getElementById("mapsBtn").disabled = false;
+    document.getElementById("mapsBtn").dataset.mapQuery = plan.mapQuery;
+
+    renderShops(plan.useTags);
+    return plan;
+  }
+
+  document.getElementById("runBtn").addEventListener("click", () => render());
+
+  document.getElementById("resetBtn").addEventListener("click", () => {
+    document.querySelectorAll('#checks input[type="checkbox"]').forEach(x=>x.checked=false);
+    document.getElementById("mapsBtn").disabled = true;
+    document.getElementById("result").innerHTML = '<div class="small">チェックして「結果を出す」を押すと、ここに表示されます。</div>';
+    document.getElementById("shops").innerHTML = "";
+  });
+
+  document.getElementById("copyBtn").addEventListener("click", async () => {
+    const plan = render();
+    if(!plan) return;
+    const text =
+`【体調チェッカー：結果（目安）】
+・判定：${plan.triageTitle}
+・対処法：
+${plan.actions.map(a=>"- " + a).join("\n")}
+・受診の目安：${plan.warnText}
+・医療機関検索キーワード：${plan.specialties.join(" / ")}
+`;
+    try{ await navigator.clipboard.writeText(text); }
+    catch(e){}
+  });
+
+  document.getElementById("shareBtn").addEventListener("click", async () => {
+    try{
+      if(navigator.share){
+        await navigator.share({ title: document.title, text: "体調チェッカー", url: location.href });
+      }
+    }catch(e){}
+  });
+
+  document.getElementById("mapsBtn").addEventListener("click", () => {
+    const q = document.getElementById("mapsBtn").dataset.mapQuery || encodeURIComponent("内科 OR 消化器内科");
+    const url = "https://www.google.com/maps/search/?api=1&query=" + q;
+    window.open(url, "_blank");
+  });
+
+  // PWA offline (same-origin only)
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./sw.js").catch(()=>{});
+    });
+  }
+</script>
+</body>
+</html>
